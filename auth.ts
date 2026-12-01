@@ -1,11 +1,16 @@
 import NextAuth from "next-auth";
+import CredentialsProvider from "next-auth/providers/credentials";
+import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db/prisma";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import authConfig from "@/auth.config";
-import { GetUserById } from "./actions/user";
+import { GetUserByEmail, GetUserById } from "./actions/user";
+import { LoginSchema } from "./schemas/auth/login-schema";
+import { getDummyHash } from "@/lib/dummy-hash";
 const db = prisma;
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
+  ...authConfig,
   pages: {
     signIn: "/login",
     error: "/error",
@@ -14,6 +19,32 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
   session: {
     strategy: "jwt",
   },
+  providers: [
+    ...authConfig.providers,
+    CredentialsProvider({
+      name: "credentials",
+      async authorize(credentials) {
+        const { success, data } = LoginSchema.safeParse(credentials);
+
+        if (!success) {
+          return null;
+        }
+
+        const user = await GetUserByEmail(data?.email);
+
+        // Always run a bcrypt compare (dummy hash when user not found)
+        // so timing does not reveal whether the account exists.
+        const hashToCompare = user?.password ?? (await getDummyHash());
+        const password_match = await bcrypt.compare(data.password, hashToCompare);
+
+        if (user && password_match) {
+          return user;
+        }
+
+        return null;
+      },
+    }),
+  ],
   callbacks: {
     async signIn({ user, account }) {
       const existingUser = await GetUserById(user.id);
@@ -62,5 +93,4 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
       return session;
     },
   },
-  ...authConfig,
 });
