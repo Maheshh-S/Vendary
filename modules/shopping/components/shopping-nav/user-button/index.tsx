@@ -61,6 +61,9 @@ const UserButton = ({ session }: Props) => {
         <DropdownItem href="/my-orders">
           <span>My Orders</span>
         </DropdownItem>
+        <DropdownItem href="/wishlist">
+          <span>Wishlist</span>
+        </DropdownItem>
         <DropdownItem
           onClick={() => {
             signOut({ callbackUrl: "/" });

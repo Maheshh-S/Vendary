@@ -10,16 +10,19 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions, DialogBody, DialogTitle } from "@/components/ui/dialog";
 import Image from "next/image";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
 import useCart from "@/hooks/use-cart";
 import { useCartQuote } from "@/hooks/use-cart-quote";
 import { ShoppingBagIcon, ArrowRightIcon } from "@heroicons/react/20/solid";
-import { Trash2Icon } from "lucide-react";
+import { HeartIcon, Trash2Icon } from "lucide-react";
 import Checkout from "@/modules/products/components/checkout";
 import { CheckoutSession } from "@/modules/products/types/checkout";
 import { formatPrice } from "@/lib/locales";
 import { useLocale } from "@/providers/locale-provider";
 import { computeOrderTotals, GST_RATE } from "@/lib/money";
 import { MAX_CART_QUANTITY } from "@/lib/cart";
+import { getWishlist, type WishlistItemView } from "@/actions/wishlist";
 import {
   hasBlockingQuoteIssue,
   quoteLineIssueLabel,
@@ -28,11 +31,36 @@ import {
 import QuoteBanner from "@/modules/checkout/components/_quote-banner";
 
 export default function CartPage() {
-  const { items: cartItems, updateQuantity, removeItem } = useCart();
+  const { items: cartItems, addItem, updateQuantity, removeItem } = useCart();
+  const queryClient = useQueryClient();
   const { locale } = useLocale();
   const fmt = (amount: number | string) => formatPrice(amount, locale);
   const fmtPaise = (paise: number) => fmt(paise / 100);
   const [checkoutConfirm, setCheckoutConfirm] = useState(false);
+
+  const wishlistQuery = useQuery({
+    queryKey: ["cart-wishlist"],
+    queryFn: async () => {
+      const res = await getWishlist();
+      return res.ok ? res.data : [];
+    },
+    staleTime: 60_000,
+  });
+  const wishlistItems: WishlistItemView[] = wishlistQuery.data ?? [];
+
+  const handleMoveFromWishlist = (item: WishlistItemView) => {
+    const added = addItem({
+      id: item.productId,
+      name: item.name,
+      unitPaise: Math.round(item.price * 100),
+      quantity: 1,
+      images: item.thumbnail ? [{ src: item.thumbnail }] : [],
+    });
+    if (added) {
+      toast.success(`Added ${item.name} to cart`);
+      void queryClient.invalidateQueries({ queryKey: ["cart-wishlist"] });
+    }
+  };
 
   const quoteQuery = useCartQuote(
     cartItems.map((item) => ({ productId: item.id, quantity: item.quantity }))
@@ -292,6 +320,65 @@ export default function CartPage() {
               </div>
             </div>
           </>
+        )}
+
+        {wishlistItems.length > 0 && (
+          <section className="mt-10" aria-labelledby="cart-wishlist-heading">
+            <div className="flex items-center justify-between">
+              <h2
+                id="cart-wishlist-heading"
+                className="flex items-center gap-2 text-lg font-semibold text-zinc-900 dark:text-white"
+              >
+                <HeartIcon className="h-5 w-5 text-rose-500" />
+                Saved in your Wishlist ({wishlistItems.length})
+              </h2>
+              <Link
+                href="/wishlist"
+                className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400"
+              >
+                View all
+              </Link>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {wishlistItems.map((item) => {
+                const inCart = cartItems.some((c) => c.id === item.productId);
+                const outOfStock = item.availability === "OUT_OF_STOCK" || item.stockQty <= 0;
+                return (
+                  <div
+                    key={item.id}
+                    className="flex flex-col justify-between rounded-xl bg-white p-4 shadow-sm ring-1 ring-zinc-950/10 dark:bg-zinc-800 dark:ring-white/10"
+                  >
+                    <Link href={`/products/${item.productId}`} className="group block">
+                      <div className="aspect-square w-full overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-700">
+                        <Image
+                          src={item.thumbnail || "/assets/empty-cart.png"}
+                          alt={item.name}
+                          width={240}
+                          height={240}
+                          className="h-full w-full object-cover object-center transition group-hover:opacity-85"
+                        />
+                      </div>
+                      <h3 className="mt-3 truncate text-sm font-medium text-zinc-900 dark:text-white">
+                        {item.name}
+                      </h3>
+                      <p className="mt-1 text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+                        {fmt(item.price)}
+                      </p>
+                    </Link>
+                    <Button
+                      type="button"
+                      outline
+                      disabled={outOfStock || inCart}
+                      onClick={() => handleMoveFromWishlist(item)}
+                      className="mt-3 w-full text-xs"
+                    >
+                      {outOfStock ? "Out of stock" : inCart ? "In cart" : "Add to cart"}
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
         )}
 
         {/* Improved checkout confirmation dialog */}

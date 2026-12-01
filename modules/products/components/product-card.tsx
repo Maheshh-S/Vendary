@@ -35,7 +35,7 @@ export default function ProductCard({
 }) {
   const { locale } = useLocale();
   return (
-    <div className="group relative">
+    <div className="group relative isolate">
       {wishlist ? (
         <WishlistButton
           productId={product.id}

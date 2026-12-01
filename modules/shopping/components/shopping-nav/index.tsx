@@ -21,7 +21,7 @@ import { Divider } from "@/components/ui/divider";
 import useCart from "@/hooks/use-cart";
 import { SearchIcon, ShoppingBagIcon } from "../../constants/icons";
 import { Logo } from "@/components/global/logo";
-import { MenuIcon, XIcon } from "lucide-react";
+import { HeartIcon, MenuIcon, XIcon } from "lucide-react";
 import Link from "next/link";
 import SignInForm from "@/modules/auth/components/sign-in-component";
 import { SearchDialog } from "./search-input";
@@ -90,6 +90,15 @@ const EcommerceNavbar = ({ session }: { session: Session | null }) => {
               </>
             )}
 
+            {/* Wishlist */}
+            <Link
+              href="/wishlist"
+              aria-label="Wishlist"
+              className="text-zinc-700 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white"
+            >
+              <HeartIcon className="h-5 w-5" />
+            </Link>
+
             {/* Cart Button */}
             <Link href={"/cart"}>
               <div className="relative">
@@ -130,6 +139,12 @@ const EcommerceNavbar = ({ session }: { session: Session | null }) => {
                 <Link href="/products" className="flex items-center py-2 text-lg font-medium">
                   <SearchIcon className="mr-2 h-5 w-5" />
                   Browse all products
+                </Link>
+              </li>
+              <li>
+                <Link href="/wishlist" className="flex items-center py-2 text-lg font-medium">
+                  <HeartIcon className="mr-2 h-5 w-5" />
+                  Wishlist
                 </Link>
               </li>
               {session?.user?.role === "ADMIN" && (
