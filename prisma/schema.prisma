@@ -139,6 +139,9 @@ model Product {
   @@index([availability, createdAt])
   @@index([availability, isFeatured, createdAt])
   @@index([categoryId, price])
+  @@index([name(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_name_trgm_idx")
+  @@index([tag(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_tag_trgm_idx")
+  @@index([description(ops: raw("gin_trgm_ops"))], type: Gin, map: "Product_description_trgm_idx")
 }
 
 enum Availability {
