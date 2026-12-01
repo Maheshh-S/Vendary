@@ -64,7 +64,9 @@ test.describe("account settings", () => {
     await loginWith(page, ACCOUNT);
     await page.goto("/account");
 
+    await page.getByRole("button", { name: "Account menu" }).click();
     await expect(page.getByTestId("header-user-name")).toHaveText("E2E Account User");
+    await page.keyboard.press("Escape");
 
     await page.getByLabel("First name").fill("Renamed");
     await page.getByLabel("Last name").fill("Shopper");
@@ -72,6 +74,7 @@ test.describe("account settings", () => {
 
     await expect(page.getByText("Profile updated")).toBeVisible();
     // The header reads the name from the database on the next request.
+    await page.getByRole("button", { name: "Account menu" }).click();
     await expect(page.getByTestId("header-user-name")).toHaveText("Renamed Shopper");
 
     const stored = await prisma.user.findUnique({ where: { id: userId } });

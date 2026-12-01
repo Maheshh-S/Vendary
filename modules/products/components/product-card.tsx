@@ -51,7 +51,7 @@ export default function ProductCard({
           alt={product.imageAlt || "Product image"}
           src={product.imageSrc || "/assets/empty-cart.png"}
           className="size-full aspect-square object-cover object-center bg-gray-500"
-          sizes="(min-width: 1024px) 100vw, (min-width: 640px) 50vw, 100vw"
+          sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 50vw"
         />
       </div>
       <h3 className="mt-4 text-sm text-gray-700">

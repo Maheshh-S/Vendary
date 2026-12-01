@@ -30,6 +30,10 @@ const DEV_IMAGE_ORIGIN = {
  * locally seeded products keep rendering, mirroring `next.config.ts`.
  */
 export const isAllowedImageUrl = (value: string): boolean => {
+  if (value.startsWith("/assets/products/") && !value.includes("..")) {
+    return true;
+  }
+
   let parsed: URL;
   try {
     parsed = new URL(value);

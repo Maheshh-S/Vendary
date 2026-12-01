@@ -122,18 +122,17 @@ export default async function ProductsPage({ searchParams }: Props) {
     maxPricePaise = undefined;
   }
 
-  const result = await GetProducts({
-    page,
-    pageSize: PAGE_SIZE,
-    category,
-    sort,
-    minPricePaise,
-    maxPricePaise,
-  });
-
-  // One user-scoped query paints every heart; guests see the empty set and are
-  // redirected to login on click.
-  const session = await auth();
+  const [result, session] = await Promise.all([
+    GetProducts({
+      page,
+      pageSize: PAGE_SIZE,
+      category,
+      sort,
+      minPricePaise,
+      maxPricePaise,
+    }),
+    auth(),
+  ]);
   const wishlistRows: { productId: string }[] = session?.user?.id
     ? await prisma.wishlistItem.findMany({
         where: { userId: session.user.id },

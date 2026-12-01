@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import SignOutButton from "@/components/auth/sign-out-button";
+import { Badge } from "@/components/ui/badge";
 import { Logo } from "@/components/global/logo";
 import { SearchDialog } from "@/modules/shopping/components/shopping-nav/search-input";
 import UserButton from "@/modules/shopping/components/shopping-nav/user-button";
@@ -8,37 +8,38 @@ import Link from "next/link";
 const AdminHeader = async () => {
   const session = await auth();
   return (
-    <header className="relative">
+    <header className="relative border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
       <nav aria-label="Top">
-        {/* Secondary navigation */}
-        <div className="shadow-xs">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="flex h-16 items-center justify-between">
-              <Logo link="/admin" /> +admin
-              {/* Mobile menu and search (lg-) */}
-              <div className="flex flex-1 items-center lg:hidden">
-                {/* Search */}
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex h-16 items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <Logo link="/admin" />
+              <Badge color="zinc">Admin</Badge>
+            </div>
+
+            <div className="flex flex-1 items-center justify-end gap-4 sm:gap-6">
+              <Link
+                href="/"
+                className="text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white"
+              >
+                Storefront
+              </Link>
+              <Link
+                href="/admin/analytics"
+                className="text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white"
+              >
+                Analytics
+              </Link>
+              <Link
+                href="/admin/coupons"
+                className="text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-300 dark:hover:text-white"
+              >
+                Coupons
+              </Link>
+              <div className="hidden sm:block">
                 <SearchDialog />
               </div>
-              <div className="flex flex-1 items-center justify-end gap-6">
-                <Link
-                  href="/admin/analytics"
-                  className="hidden text-sm font-medium text-gray-700 hover:text-gray-800 lg:block"
-                >
-                  Analytics
-                </Link>
-                <Link
-                  href="/admin/coupons"
-                  className="hidden text-sm font-medium text-gray-700 hover:text-gray-800 lg:block"
-                >
-                  Coupons
-                </Link>
-
-                <div className="flex items-center lg:ml-2">
-                  <UserButton session={session} />
-                </div>
-              </div>
-              <SignOutButton session={session} />
+              <UserButton session={session} />
             </div>
           </div>
         </div>

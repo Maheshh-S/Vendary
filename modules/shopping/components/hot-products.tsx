@@ -6,6 +6,13 @@ import ProductCard from "@/modules/products/components/product-card";
 import { formatINR } from "@/lib/format-inr";
 
 export default async function HotProducts() {
+  const [rawProducts, session] = await Promise.all([
+    GetFeaturedProducts({
+      take: 4,
+      skip: 0,
+    }),
+    auth(),
+  ]);
   const products: {
     id: string;
     name: string;
@@ -13,12 +20,7 @@ export default async function HotProducts() {
     imageSrc: string | null;
     price: number;
     imageAlt: string | null;
-  }[] = await GetFeaturedProducts({
-    take: 4,
-    skip: 0,
-  });
-
-  const session = await auth();
+  }[] = rawProducts;
   const wishlistRows: { productId: string }[] = session?.user?.id
     ? await prisma.wishlistItem.findMany({
         where: { userId: session.user.id },

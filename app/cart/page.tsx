@@ -10,12 +10,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogActions, DialogBody, DialogTitle } from "@/components/ui/dialog";
 import Image from "next/image";
-import { Badge } from "@/components/ui/badge";
 import useCart from "@/hooks/use-cart";
 import { useCartQuote } from "@/hooks/use-cart-quote";
 import { ShoppingBagIcon, ArrowRightIcon } from "@heroicons/react/20/solid";
-import { Logo } from "@/components/global/logo";
-import SignInForm from "@/modules/auth/components/sign-in-component";
 import { Trash2Icon } from "lucide-react";
 import Checkout from "@/modules/products/components/checkout";
 import { CheckoutSession } from "@/modules/products/types/checkout";
@@ -83,19 +80,7 @@ export default function CartPage() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-900">
-      <nav className="bg-white dark:bg-zinc-800 shadow-md w-full">
-        <div className="container mx-auto flex items-center justify-between px-6 py-4">
-          <Logo />
-          <div className="flex items-center space-x-6">
-            <SignInForm type="modal" modalLabel="icon" />
-            <Badge color="sky" className="px-3 py-1 text-sm font-semibold">
-              {cartItems.length} {cartItems.length === 1 ? "item" : "items"}
-            </Badge>
-          </div>
-        </div>
-      </nav>
-
+    <div className="w-full min-h-screen bg-zinc-50 dark:bg-zinc-900">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {cartItems.length === 0 ? (
           <div className="rounded-xl bg-white p-8 shadow-lg dark:bg-zinc-800">
@@ -231,8 +216,13 @@ export default function CartPage() {
                                 </div>
                               </div>
 
-                              <Button>
-                                <Trash2Icon size={16} onClick={() => removeItem(item.id)} />
+                              <Button
+                                type="button"
+                                outline
+                                aria-label={`Remove ${quoteLine?.name || item.name}`}
+                                onClick={() => removeItem(item.id)}
+                              >
+                                <Trash2Icon size={16} />
                               </Button>
                             </div>
                           </div>

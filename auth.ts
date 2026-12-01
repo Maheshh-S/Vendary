@@ -9,7 +9,7 @@ import { LoginSchema } from "./schemas/auth/login-schema";
 import { getDummyHash } from "@/lib/dummy-hash";
 const db = prisma;
 
-export const { auth, handlers, signIn, signOut } = NextAuth({
+export const { auth, handlers, signIn, signOut, unstable_update } = NextAuth({
   ...authConfig,
   pages: {
     signIn: "/login",
@@ -59,8 +59,29 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
       // TODO : Add 2FA check
       return true;
     },
-    async jwt({ token }) {
-      if (!token.sub) return token; //User Logged Out
+    async jwt({ token, user, trigger, session }) {
+      if (!token.sub) return token; // User Logged Out
+
+      if (trigger === "update" && session?.user) {
+        if (typeof session.user.name === "string" || session.user.name === null) {
+          token.name = session.user.name;
+        }
+        if (typeof session.user.image === "string" || session.user.image === null) {
+          token.picture = session.user.image;
+        }
+        token.refreshedAt = Date.now();
+        return token;
+      }
+
+      const JWT_REFRESH_TTL_MS = 5 * 60 * 1000;
+      const isStale =
+        typeof token.refreshedAt !== "number" ||
+        Date.now() - token.refreshedAt > JWT_REFRESH_TTL_MS;
+
+      if (!user && trigger !== "update" && !isStale) {
+        return token;
+      }
+
       const existingUser = await GetUserById(token.sub);
       if (!existingUser) return token;
       token.role = existingUser.role;
@@ -73,6 +94,7 @@ export const { auth, handlers, signIn, signOut } = NextAuth({
       // "null null" in the header.
       token.name = existingUser.name?.trim() || (nameParts.length > 0 ? nameParts.join(" ") : null);
       token.picture = existingUser.image ?? existingUser.profilePic ?? null;
+      token.refreshedAt = Date.now();
 
       return token;
     },

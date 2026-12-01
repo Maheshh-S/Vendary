@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 
+import { unstable_update } from "@/auth";
 import { requireUser } from "@/lib/auth-guards";
 import { prisma } from "@/lib/db/prisma";
 import { AppError } from "@/lib/errors";
@@ -53,6 +54,17 @@ export const updateProfile = async (input: ProfileInput) =>
         fields: ["firstName", "lastName", "avatar"],
       })
     );
+
+    try {
+      await unstable_update({
+        user: {
+          name: `${data.firstName} ${data.lastName}`.trim(),
+          image: data.avatarUrl ?? null,
+        },
+      });
+    } catch {
+      // Unit tests invoke updateProfile outside a Next.js request context.
+    }
 
     revalidatePath(ACCOUNT_PATH);
     return updated;

@@ -1,7 +1,14 @@
 "use client";
 import { Session } from "next-auth";
 import React from "react";
-import { Dropdown, DropdownButton, DropdownItem, DropdownMenu } from "@/components/ui/dropdown";
+import {
+  Dropdown,
+  DropdownButton,
+  DropdownDivider,
+  DropdownHeader,
+  DropdownItem,
+  DropdownMenu,
+} from "@/components/ui/dropdown";
 import { ChevronDownIcon } from "@heroicons/react/16/solid";
 import Image from "next/image";
 import { signOut } from "next-auth/react";
@@ -9,30 +16,42 @@ import { signOut } from "next-auth/react";
 type Props = {
   session: Session | null;
 };
-//TODO: make it functinonal
+
 const UserButton = ({ session }: Props) => {
   return (
     <Dropdown>
-      <DropdownButton outline>
+      <DropdownButton outline aria-label="Account menu">
         <Image
           src={session?.user?.image || "/default-profile-pic.png"}
           alt="User Avatar"
           width={32}
           height={32}
-          className="rounded-full"
+          className="h-7 w-7 rounded-full object-cover"
           priority
         />
-        {session?.user?.name ? (
-          <span
-            data-testid="header-user-name"
-            className="hidden max-w-40 truncate text-sm font-medium md:inline"
-          >
-            {session.user.name}
-          </span>
-        ) : null}
         <ChevronDownIcon />
       </DropdownButton>
-      <DropdownMenu>
+      <DropdownMenu anchor="bottom end">
+        {(session?.user?.name || session?.user?.email) && (
+          <>
+            <DropdownHeader>
+              {session?.user?.name && (
+                <div
+                  data-testid="header-user-name"
+                  className="truncate text-sm font-medium text-zinc-900 dark:text-white"
+                >
+                  {session.user.name}
+                </div>
+              )}
+              {session?.user?.email && (
+                <div className="truncate text-xs text-zinc-500 dark:text-zinc-400">
+                  {session.user.email}
+                </div>
+              )}
+            </DropdownHeader>
+            <DropdownDivider />
+          </>
+        )}
         <DropdownItem href="/account">
           <span>Account settings</span>
         </DropdownItem>

@@ -68,6 +68,18 @@ const EcommerceNavbar = ({ session }: { session: Session | null }) => {
             {/* Search */}
             <SearchDialog />
 
+            {/* Admin Dashboard (ADMIN only) */}
+            {session?.user?.role === "ADMIN" && (
+              <Button
+                href="/admin"
+                outline
+                className="hidden sm:inline-flex text-xs px-2.5 py-1"
+                data-testid="nav-admin-link"
+              >
+                Admin
+              </Button>
+            )}
+
             {/* User Account */}
             {session ? (
               <UserButton session={session} />
@@ -120,6 +132,13 @@ const EcommerceNavbar = ({ session }: { session: Session | null }) => {
                   Browse all products
                 </Link>
               </li>
+              {session?.user?.role === "ADMIN" && (
+                <li>
+                  <Link href="/admin" className="block py-2 text-lg font-medium">
+                    Admin Dashboard
+                  </Link>
+                </li>
+              )}
             </ul>
           </nav>
         </div>
