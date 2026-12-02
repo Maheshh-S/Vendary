@@ -1,152 +1,112 @@
 # Vendary
 
 [![CI](https://github.com/Maheshh-S/Vendary/actions/workflows/ci.yml/badge.svg)](https://github.com/Maheshh-S/Vendary/actions/workflows/ci.yml)
+[![Live on Vercel](https://img.shields.io/badge/Live-vendary.vercel.app-000000?logo=vercel&logoColor=white)](https://vendary.vercel.app/)
+[![Next.js 15](https://img.shields.io/badge/Next.js-15.2-000000?logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Prisma](https://img.shields.io/badge/Prisma-6.5-2D3748?logo=prisma&logoColor=white)](https://www.prisma.io/)
+[![Vitest](https://img.shields.io/badge/Vitest-818%2B%20tests-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
 
-**Vendary** is an INR-first marketplace for Indian artisan handicrafts — Madhubani
-paintings, Channapatna toys, Jaipur blue pottery, pashmina weaves, Bidriware
-jewelry. Built as a single Next.js (App Router) application with Prisma,
-Razorpay payments, and a hardened, tamper-proof checkout.
+**Vendary** is an INR-first marketplace for authentic Indian artisan handicrafts — Madhubani & Warli paintings, Channapatna wooden toys, Jaipur blue pottery, Kashmiri pashmina weaves, Bidriware & temple jewelry, and Dhokra brass decor. Built as a hardened, production-grade **Next.js 15 (App Router)** full-stack application with **Prisma**, **Neon PostgreSQL**, **Auth.js v5**, and **Razorpay** payments.
 
-Live demo: _placeholder — add the deployment URL after following the [deploy runbook](docs/runbooks/deploy.md)._ · [Roadmap](docs/ROADMAP.md) · [Design specs](docs/superpowers/specs/)
+> **Live Demo:** **[vendary.vercel.app](https://vendary.vercel.app/)**
+> **Demo Credentials** *(also available via the masked Demo Access card on [`/login`](https://vendary.vercel.app/login))*:
+> - **Customer:** `buyer@vendary.in` / `Buyer@1234`
+> - **Admin:** `admin@vendary.in` / `Admin@1234`
 
-## Highlights
+---
 
-- **Server-authoritative checkout.** Every amount is computed on the server
-  from database prices — client cart values are ignored. The paid Razorpay
-  amount is verified against a server-computed total (HMAC signature,
-  timing-safe, plus an amount match on the fetched order), so a tampered
-  localStorage cart cannot change what an order is worth.
-- **Transactional orders with real stock.** Address, order, line items and
-  stock decrements commit atomically; items sell out automatically at zero.
-- **Razorpay webhook.** `payment.captured` confirms orders, `refund.processed`
-  cancels them — signed, idempotent, retry-friendly.
-- **Honest money.** Cart, checkout summary, and the charge agree on
-  subtotal + 8% GST, persisted on the order. INR formatting everywhere, with
-  a display-only currency selector for international visitors.
-- **Relevant discovery.** Trigram-ranked catalog search with an ILIKE fallback,
-  co-purchase "Customers also bought" recommendations with a featured cold-start
-  fallback, wishlists and coupons.
-- **Tested money paths.** 800+ Vitest units over totals, schemas, signature
-  verification, coupons, refunds, analytics and the webhook handler, plus
-  Playwright e2e for the full browse → cart → checkout → order loop (paid flow
-  included, mocked checkout.js).
-- **Auth that respects the basics.** Email verification, timing-safe login
-  with dummy-hash equalization, email de-enumeration, per-IP rate limiting on
-  auth endpoints, security headers.
+## Visual Showcase
 
-## Architecture
+| Storefront Home (`/`) | Decor Category (`/products?category=Decor`) |
+|---|---|
+| ![Vendary Storefront](docs/assets/screenshots/storefront-home.png) | ![Decor Category](docs/assets/screenshots/catalog-decor.png) |
 
-```mermaid
-flowchart LR
-    subgraph Client
-        B[Browser<br/>RSC + Server Actions + react-query]
-    end
-    subgraph Next[Next.js 15 App Router]
-        M[Middleware<br/>default-deny auth gate]
-        SA[Server Actions<br/>zod-validated API layer]
-        WH[Webhook route<br/>/api/razorpay/webhook]
-        R[RSC pages<br/>storefront · admin · my-orders]
-    end
-    subgraph Data
-        PG[(PostgreSQL<br/>Prisma · 12 models)]
-        RD[(Redis<br/>optional cache, TTL'd)]
-    end
-    RZ[Razorpay<br/>orders API + Checkout.js + webhooks]
-    RE[Resend<br/>verification email]
+| Cart & Saved Wishlist (`/cart`) | Admin Analytics (`/admin/analytics`) |
+|---|---|
+| ![Cart & Wishlist](docs/assets/screenshots/cart-wishlist.png) | ![Admin Analytics](docs/assets/screenshots/admin-analytics.png) |
 
-    B --> M --> R --> PG
-    B --> SA --> PG
-    SA --> RD
-    R --> RD
-    SA --> RZ
-    RZ -. payment.captured .-> WH --> PG
-    SA --> RE
-```
+---
 
-The API surface is Server Actions (zod-validated on both ends), not REST.
-Redis is optional — every cache read falls through to Postgres when it's
-absent, and caches carry TTLs plus explicit invalidation on mutations.
+## System Architecture
 
-## Getting started
+![Vendary System Architecture](docs/assets/diagrams/system-architecture.png)
 
-Requires [Bun](https://bun.sh) (or Node 22 + npm) and a PostgreSQL database.
+Vendary uses **Zod-validated Server Actions** (`actions/`) as its primary API surface rather than a parallel REST layer, paired with targeted Route Handlers (`/api/auth/[...nextAuth]`, `/api/razorpay/webhook`, `/api/status`, `/api/cron/cleanup`, `/api/csp-report`). Redis (`lib/redis.ts`) is optional — when `REDIS_URL` is unset, featured-product reads fall through cleanly to PostgreSQL and rate limiting falls back to an in-memory sliding window.
+
+### Tech Stack
+
+| Layer | Technologies | Role |
+|---|---|---|
+| **Frontend & Routing** | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, TanStack Query | RSC storefronts, streaming, responsive UI, client cart state |
+| **Auth & Edge** | Auth.js v5 (`next-auth`), Google OAuth, `bcryptjs`, Vercel Edge Middleware | Edge-safe split config (`auth.config.ts` vs `auth.ts`), 5-min JWT TTL, RBAC |
+| **Database & Search** | PostgreSQL (Neon), Prisma ORM (12+ models, 15 migrations), `pg_trgm` | Transactional orders, GIN trigram typo-tolerant search + `ILIKE` fallback |
+| **Payments & Comms** | Razorpay Orders + Checkout.js + Webhooks, Resend | Server-authoritative paise math, 8% GST, HMAC verification, order emails |
+| **Cache & Observability** | Upstash Redis (`ioredis`), Sentry, Structured JSON Logger, Enforcing CSP | TTL caching, rate limiting, PII-redacted logs, `/api/status` probe |
+| **Quality & DevOps** | Vitest, Playwright, GitHub Actions CI, Docker (standalone), Vercel | 818+ unit tests, E2E flows, migration drift checks, multi-stage container |
+
+---
+
+## Core Engineering Pillars
+
+- **Server-Authoritative Checkout (`PlaceOrder`):** Every line total, coupon discount, and **8% GST** is computed server-side in integer paise ([`lib/money.ts`](lib/money.ts)). Paid Razorpay orders are verified with timing-safe `HMAC-SHA256` signatures and server-side amount checks — tampered client carts cannot alter what an order charges.
+- **Transactional Orders & Real Stock:** Address snapshots, order rows, line items, coupon redemptions, and conditional `stockQty` decrements commit inside `prisma.$transaction`; items automatically flip to `OUT_OF_STOCK` at zero.
+- **Idempotent Razorpay Webhooks:** `/api/razorpay/webhook` verifies `x-razorpay-signature` and advances `pending → confirmed` on `payment.captured` or records refunds on `refund.processed` with append-only `OrderEvent` audit logs.
+- **Edge-Safe Auth.js v5 & Security Posture:** [auth.config.ts](auth.config.ts) keeps Edge Middleware free of `@prisma/client` and `bcryptjs`, while [auth.ts](auth.ts) caches JWT refreshes (5-min TTL + `unstable_update` on profile edits). Enforcing CSP ([`lib/csp.ts`](lib/csp.ts)), dummy-hash timing equalization ([`lib/dummy-hash.ts`](lib/dummy-hash.ts)), and rate limiting protect auth and checkout boundaries.
+- **Typo-Tolerant Search & Discovery:** `pg_trgm` GIN indexes on `Product` rank exact, prefix, substring, and trigram similarity matches ([`lib/search.ts`](lib/search.ts)), alongside co-purchase recommendations ([`lib/recommendations.ts`](lib/recommendations.ts)), wishlists, and verified-purchase reviews.
+
+---
+
+## Documentation Hub
+
+Detailed architecture diagrams, subsystem guides, runbooks, and project timeline live in [`docs/`](docs/README.md):
+
+- **[Architecture Overview](docs/architecture.md)** — App Router structure, Server Actions, Edge/Node split, caching, and [12-Model Database ERD](docs/assets/diagrams/database-erd.png)
+- **[Auth & Security](docs/auth-and-security.md)** — [Auth.js v5 Edge Flow](docs/assets/diagrams/auth-edge-flow.png), RBAC, timing-safe login, rate limiting, and CSP
+- **[Payments & Order Lifecycle](docs/payments-and-orders.md)** — [Checkout & Webhook Pipeline](docs/assets/diagrams/checkout-payment-flow.png), coupons, refunds, GST invoices, and Resend emails
+- **[Catalog, Search & Discovery](docs/catalog-and-search.md)** — 6 Indian handicraft categories, `pg_trgm` search, recommendations, wishlist, and image allowlist
+- **[Admin & Analytics](docs/admin-and-analytics.md)** — Admin catalog/order/coupon ops and UTC-bucketed Recharts analytics
+- **[DevOps, CI/CD & Testing](docs/devops-and-testing.md)** — [CI/CD & Docker Pipeline](docs/assets/diagrams/devops-cicd-pipeline.png), Vitest, Playwright, and smoke checks
+- **[Timeline & Future Roadmap](docs/timeline-and-future.md)** — Phases 0–5 delivery history, [ROADMAP](docs/ROADMAP.md), and upcoming horizons
+- **Runbooks:** [Deploy Runbook](docs/runbooks/deploy.md) · [Incident Runbook](docs/runbooks/incident.md) · [Phase 0 Cutover](docs/runbooks/phase-0-cutover.md)
+
+---
+
+## Getting Started
+
+Requires [Bun](https://bun.sh) (or Node 22 + npm) and PostgreSQL 16.
 
 ```bash
 git clone https://github.com/Maheshh-S/Vendary.git && cd Vendary
-bun install                 # runs prisma generate via postinstall
-cp .env.example .env        # fill in DATABASE_URL, AUTH_SECRET, Razorpay test keys
+bun install                 # installs deps and runs prisma generate
+cp .env.example .env        # configure DATABASE_URL, AUTH_SECRET, Razorpay keys
 docker compose up -d        # optional: local Postgres 16 + Redis 7
 
-bunx prisma migrate deploy  # apply schema
-npm run db:seed             # 5 categories, 15 artisan products, demo admin
+bunx prisma migrate deploy  # apply all 15 migrations
+npm run db:seed             # seeds 6 categories, 24 handicraft products, coupons, orders & demo users
 npm run dev                 # http://localhost:3000
 ```
 
-Demo admin (from the seed, for local clones only): `admin@vendary.test` /
-`Admin@1234`.
+See [`.env.example`](.env.example) for the complete environment contract validated at startup by [`lib/env.ts`](lib/env.ts) and [`instrumentation.ts`](instrumentation.ts).
 
-### Environment
+---
 
-See [.env.example](.env.example) — Auth.js secret, Google OAuth (optional),
-Razorpay key pair + webhook secret, Resend key, Postgres URL, and optional
-Redis URL. In production, register the webhook endpoint
-(`/api/razorpay/webhook`) in the Razorpay dashboard with the same secret.
+## Scripts & Testing
 
-## Scripts
-
-| Command | What it does |
+| Command | Purpose |
 |---|---|
-| `npm run dev` | Dev server |
-| `npm run build` / `start` | Production build / serve |
-| `npm run lint` | ESLint |
-| `npm run test` | Vitest unit suite (money paths, schemas, webhook) |
-| `npm run e2e` | Playwright suite; add `-- --grep-invert @payment` for the subset that needs no Razorpay keys |
-| `npm run db:migrate` | `prisma migrate deploy` |
-| `npm run db:seed` | Idempotent demo catalog |
+| `npm run dev` / `build` / `start` | Next.js 15 development, production build, and standalone server |
+| `npm run lint` / `format:check` | ESLint and Prettier verification |
+| `npm run test` | Vitest unit suite (818+ tests across money, schemas, webhooks, coupons, refunds, analytics) |
+| `npm run e2e` | Playwright end-to-end suite (`-- --grep-invert @payment` when Razorpay keys are absent) |
+| `npm run db:migrate` / `db:seed` | Apply Prisma migrations and run idempotent Indian handicraft seed |
 
-## Testing strategy
+### Deployment & Smoke Verification
+- **Managed (Vercel + Neon + Upstash):** Follow [`docs/runbooks/deploy.md`](docs/runbooks/deploy.md) and verify with `scripts/smoke.sh --base-url https://vendary.vercel.app`.
+- **Docker:** `docker build -t vendary .` builds a hardened, non-root `node:22-alpine` standalone container with Prisma bundled and a `/api/status` `HEALTHCHECK`.
 
-- **Unit (Vitest)** — the trust boundaries: order totals + GST rounding, the
-  checkout/place-order schemas (tampered carts, legacy sessions), Razorpay
-  signature verification (valid/tampered/wrong-secret/missing-secret), the
-  webhook route end-to-end with signed payloads, and the rate limiter.
-- **E2E (Playwright)** — the shopping loop as a user runs it. The `@payment`
-  test drives a real Razorpay test-mode order and mocks only
-  `checkout.razorpay.com` with a stub that signs with the same
-  `RAZORPAY_KEY_SECRET` the server runs with, so `PlaceOrder`'s verification
-  passes honestly.
-- **CI (GitHub Actions)** — Prisma generate → typecheck → unit tests → lint →
-  build on every push/PR.
+---
 
-## Live demo
+## Project Status
 
-_Placeholder — no public deployment is committed to this repository._ The
-managed deployment path is Vercel + Neon Postgres + Upstash Redis + a verified
-Resend domain + a Razorpay webhook; follow
-[docs/runbooks/deploy.md](docs/runbooks/deploy.md), then verify the deployment
-with `scripts/smoke.sh --base-url https://<your-domain>`. Replace this section
-with the URL (and screenshots) once it is live.
-
-## Deployment
-
-- **Managed (Vercel/Neon/Upstash):** [deploy runbook](docs/runbooks/deploy.md) —
-  environment matrix, migration order (`prisma migrate deploy` before deploy),
-  smoke checklist and rollback (previous deployment, forward-only database).
-- **Operations:** [incident runbook](docs/runbooks/incident.md) — payment
-  captured/no order, refund failures, stock mismatches, Redis down, webhook
-  signature failures and the cleanup cron.
-- **Smoke test:** `scripts/smoke.sh --base-url https://<your-domain>` checks
-  `/`, `/products` and `/api/status`; a signed webhook probe runs only when
-  `RAZORPAY_WEBHOOK_SECRET` is supplied. It exits non-zero on failure.
-- **Docker:** `docker build -t vendary .` — standalone Next output, non-root
-  user, schema + Prisma bundled so the container can run `migrate deploy`, and a
-  `/api/status` HEALTHCHECK. On Vercel, add the env vars from
-  [.env.example](.env.example) and deploy.
-
-## Status
-
-Phases 0–4 are shipped: server-authoritative money and stock, refunds, order
-lifecycle emails, accounts and addresses, admin analytics, coupons, wishlist and
-trigram search. The public demo is the remaining step — see the
-[deploy runbook](docs/runbooks/deploy.md) and the
-[roadmap](docs/ROADMAP.md) for what is genuinely deferred.
+Phases 0–5 are **shipped and live** at **[vendary.vercel.app](https://vendary.vercel.app/)**. See [Timeline & Future Roadmap](docs/timeline-and-future.md) and [ROADMAP.md](docs/ROADMAP.md) for upcoming enhancements (Upstash Redis production cache, CSP nonces, server-generated PDF invoices, and full `next-intl` localization).

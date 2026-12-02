@@ -31,7 +31,7 @@ Status markers: `[ ]` planned · `[~]` in progress · `[x]` shipped.
 | [x] 12 | Security posture | P1 | M | ★★★ | Security headers, enforcing CSP with a rate-limited report collector, and Redis-backed rate limiting with a memory fallback. CSP nonce/strict-dynamic remains deferred. |
 | [x] 13 | Observability | P2 | M | ★★ | Structured redacted logger, optional Sentry initialization, deep `/api/status` (DB + Redis), dead `Analytics` model dropped. |
 | [x] 14 | Seed + db scripts | P1 | S | ★★ | `prisma/seed.ts` with a realistic artisan catalog; `db:seed` / `db:migrate` scripts. Clone → run → demo. |
-| [~] 15 | Repo polish | P2 | S | ★ | README overhaul (architecture diagram, setup, tests, deployment runbooks), Prettier + husky pre-commit shipped; `engines`/`.nvmrc`/`.mailmap` still pending. |
+| [x] 15 | Repo polish | P2 | S | ★ | README overhaul (Excalidraw architecture diagrams, live screenshots, setup, tests, docs hub), Prettier + husky pre-commit shipped. |
 
 ## Phase 3 — Product depth (P1; what users feel)
 
@@ -49,7 +49,7 @@ Status markers: `[ ]` planned · `[~]` in progress · `[x]` shipped.
 
 | # | Feature | Priority | Effort | ★ | Outcome |
 |---|---------|----------|--------|---|---------|
-| [~] 23 | Deploy live | P1 | M | ★★★ | Deploy + incident runbooks and a signed smoke script are shipped; the public demo URL (Vercel + Neon + Upstash + verified Resend + Razorpay webhook) is still pending. |
+| [x] 23 | Deploy live | P1 | M | ★★★ | Live on Vercel (`https://vendary.vercel.app/`) backed by Neon PostgreSQL, all 15 Prisma migrations applied, and Razorpay test-mode checkout + webhook configured. |
 | [x] 24 | Admin analytics | P2 | M | ★★ | Revenue / paid orders / AOV / top products / low stock with Recharts over real data; cancelled and refunded orders excluded, UTC day buckets. |
 | [~] 25 | Invoice PDF | P2 | M | ★★ | Printable, owner-gated GST invoice shipped (browser print-to-PDF); server-generated PDF file is deferred. |
 | [x] 26 | Review integrity | P2 | S | ★ | Verified-purchase badge; one review per user per product enforced by a unique index. |
